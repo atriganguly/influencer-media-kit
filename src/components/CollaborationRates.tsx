@@ -1,6 +1,6 @@
 import { Check, Copy, Lock, Mail, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import type { NicheVerticalId, PricingConfig } from '../types/mediaKit';
+import { ALL_VERTICALS, type NicheVerticalId, type PricingConfig } from '../types/mediaKit';
 
 interface CollaborationRatesProps {
   pricing: PricingConfig;
@@ -75,18 +75,37 @@ export function CollaborationRates({
   }
 
   const filteredPackages =
-    activeVertical === 'all'
+    activeVertical === ALL_VERTICALS
       ? pricing.packages
       : pricing.packages.filter((pkg) => pkg.verticalFit.includes(activeVertical));
 
   const activePackage =
-    pricing.packages.find((p) => p.id === selectedPackageId) ?? pricing.packages[0];
+    filteredPackages.find((p) => p.id === selectedPackageId) ??
+    filteredPackages[0] ??
+    pricing.packages[0];
   const activeUsage =
     pricing.usageRightsMultipliers.find((u) => u.id === selectedUsageId) ??
     pricing.usageRightsMultipliers[0];
   const activeExclusivity =
     pricing.exclusivityMultipliers.find((e) => e.id === selectedExclusivityId) ??
     pricing.exclusivityMultipliers[0];
+
+  if (!activePackage || !activeUsage || !activeExclusivity) {
+    return (
+      <section className="border-b border-hairline py-12">
+        <div className="border border-hairline bg-surface p-8 text-center text-xs text-ink-secondary">
+          Rate packages are currently being updated. Contact{' '}
+          <a
+            href={`mailto:${bookingEmail}`}
+            className="font-mono text-ink-primary underline decoration-hairline underline-offset-4"
+          >
+            {bookingEmail}
+          </a>{' '}
+          for a custom quote.
+        </div>
+      </section>
+    );
+  }
 
   const estimatedTotal = Math.round(
     activePackage.startingPriceUsd *
@@ -103,19 +122,37 @@ export function CollaborationRates({
     `Turnaround: ${activePackage.turnaroundDays} business days from brief & product receipt`,
   ].join('\n');
 
-  const handleCopyBrief = () => {
+  const handleCopyBrief = async () => {
+    let success = false;
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(proposalBrief).catch(() => {});
-    } else {
+      try {
+        await navigator.clipboard.writeText(proposalBrief);
+        success = true;
+      } catch {
+        success = false;
+      }
+    }
+    if (!success) {
+      const previousFocus = document.activeElement as HTMLElement | null;
       const textarea = document.createElement('textarea');
       textarea.value = proposalBrief;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
       document.body.appendChild(textarea);
       textarea.select();
-      document.execCommand('copy');
+      try {
+        success = document.execCommand('copy');
+      } catch {
+        success = false;
+      }
       document.body.removeChild(textarea);
+      previousFocus?.focus();
     }
-    setCopiedBrief(true);
-    window.setTimeout(() => setCopiedBrief(false), 2200);
+    if (success) {
+      setCopiedBrief(true);
+      window.setTimeout(() => setCopiedBrief(false), 2200);
+    }
   };
 
   return (
@@ -137,73 +174,79 @@ export function CollaborationRates({
       </div>
 
       {/* Baseline Organic Packages */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {filteredPackages.map((pkg) => {
-          const isSelected = pkg.id === activePackage.id;
-          return (
-            <div
-              key={pkg.id}
-              className={`avoid-break flex flex-col justify-between border p-6 transition-colors ${
-                isSelected
-                  ? 'border-bronze bg-surface'
-                  : 'border-hairline bg-surface/60'
-              }`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-serif text-2xl font-normal text-ink-primary">
-                    {pkg.name}
-                  </h3>
-                  <span className="font-mono text-[11px] text-ink-secondary">
-                    {pkg.turnaroundDays}d SLA
-                  </span>
+      {filteredPackages.length === 0 ? (
+        <div className="border border-hairline bg-surface p-6 text-center text-xs text-ink-secondary">
+          No packages are mapped to this vertical filter. Select &ldquo;All Verticals&rdquo; to view all packages.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {filteredPackages.map((pkg) => {
+            const isSelected = pkg.id === activePackage.id;
+            return (
+              <div
+                key={pkg.id}
+                className={`avoid-break flex flex-col justify-between border p-6 transition-colors ${
+                  isSelected
+                    ? 'border-bronze bg-surface'
+                    : 'border-hairline bg-surface/60'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-serif text-2xl font-normal text-ink-primary">
+                      {pkg.name}
+                    </h3>
+                    <span className="font-mono text-[11px] text-ink-secondary">
+                      {pkg.turnaroundDays}d SLA
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-baseline gap-1.5 border-b border-hairline pb-4">
+                    <span className="text-[11px] uppercase tracking-[0.14em] text-ink-secondary">
+                      Starting at
+                    </span>
+                    <span className="font-mono text-2xl font-medium tabular-nums text-ink-primary">
+                      {pricing.currencySymbol}
+                      {pkg.startingPriceUsd.toLocaleString()}
+                    </span>
+                  </div>
+
+                  <ul className="mt-4 space-y-2">
+                    {pkg.deliverables.map((line) => (
+                      <li
+                        key={line}
+                        className="flex items-start gap-2 text-xs leading-relaxed text-ink-primary"
+                      >
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-bronze" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <div className="mt-3 flex items-baseline gap-1.5 border-b border-hairline pb-4">
-                  <span className="text-[11px] uppercase tracking-[0.14em] text-ink-secondary">
-                    Starting at
-                  </span>
-                  <span className="font-mono text-2xl font-medium tabular-nums text-ink-primary">
-                    {pricing.currencySymbol}
-                    {pkg.startingPriceUsd.toLocaleString()}
-                  </span>
+                <div className="mt-6 border-t border-hairline pt-4">
+                  <p className="text-[11px] leading-relaxed text-ink-secondary">
+                    <strong className="font-medium text-ink-primary">Ideal for:</strong>{' '}
+                    {pkg.idealFor}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onSelectPackage(pkg.id)}
+                    aria-pressed={isSelected}
+                    className={`no-print mt-4 w-full rounded-sm border px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
+                      isSelected
+                        ? 'border-ink-primary bg-ink-primary text-canvas'
+                        : 'border-hairline bg-canvas text-ink-primary hover:border-ink-primary'
+                    }`}
+                  >
+                    {isSelected ? 'Selected in Estimator' : 'Configure Scope'}
+                  </button>
                 </div>
-
-                <ul className="mt-4 space-y-2">
-                  {pkg.deliverables.map((line) => (
-                    <li
-                      key={line}
-                      className="flex items-start gap-2 text-xs leading-relaxed text-ink-primary"
-                    >
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-bronze" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
               </div>
-
-              <div className="mt-6 border-t border-hairline pt-4">
-                <p className="text-[11px] leading-relaxed text-ink-secondary">
-                  <strong className="font-medium text-ink-primary">Ideal for:</strong>{' '}
-                  {pkg.idealFor}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onSelectPackage(pkg.id)}
-                  aria-pressed={isSelected}
-                  className={`no-print mt-4 w-full rounded-sm border px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] transition-colors ${
-                    isSelected
-                      ? 'border-ink-primary bg-ink-primary text-canvas'
-                      : 'border-hairline bg-canvas text-ink-primary hover:border-ink-primary'
-                  }`}
-                >
-                  {isSelected ? 'Selected in Estimator' : 'Configure Scope'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Interactive Bespoke Scope & Quote Builder */}
       <div className="avoid-break mt-8 border border-hairline bg-surface p-6 sm:p-8">

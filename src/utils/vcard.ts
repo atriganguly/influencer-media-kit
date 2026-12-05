@@ -1,4 +1,5 @@
 import type { MediaKitData } from '../types/mediaKit';
+import { safeHref } from './url';
 
 /** RFC 6350 text escaping for vCard values. */
 const esc = (v: string): string =>
@@ -7,10 +8,14 @@ const esc = (v: string): string =>
     .replace(/\r?\n/g, '\\n')
     .replace(/([,;])/g, '\\$1');
 
+/** Strip control/newline characters from structured vCard fields (TEL, EMAIL, URL). */
+const stripControl = (v: string): string => v.replace(/[\r\n\0]/g, '').trim();
+
 export function downloadVCard(data: MediaKitData): void {
   const nameParts = data.creator.fullName.trim().split(/\s+/);
   const firstName = nameParts[0] ?? data.creator.fullName;
   const lastName = nameParts.slice(1).join(' ');
+  const safeUrl = safeHref(stripControl(data.meta.liveUrl), '');
 
   const vcfLines = [
     'BEGIN:VCARD',
@@ -19,10 +24,10 @@ export function downloadVCard(data: MediaKitData): void {
     `FN:${esc(`${data.creator.fullName} (${data.creator.handle})`)}`,
     `ORG:${esc(data.contact.managerName)}`,
     `TITLE:${esc(data.contact.representationLabel)}`,
-    `TEL;TYPE=WORK,VOICE:${data.contact.phoneDisplay}`,
-    `EMAIL;TYPE=PREF,INTERNET:${data.contact.bookingEmail}`,
-    `EMAIL;TYPE=INTERNET:${data.contact.pressEmail}`,
-    `URL:${data.meta.liveUrl}`,
+    `TEL;TYPE=WORK,VOICE:${stripControl(data.contact.phoneDisplay)}`,
+    `EMAIL;TYPE=PREF,INTERNET:${stripControl(data.contact.bookingEmail)}`,
+    `EMAIL;TYPE=INTERNET:${stripControl(data.contact.pressEmail)}`,
+    ...(safeUrl ? [`URL:${safeUrl}`] : []),
     `NOTE:${esc(`${data.creator.tagline} | ${data.contact.giftingCityNote}`)}`,
     'END:VCARD',
   ];
@@ -37,5 +42,5 @@ export function downloadVCard(data: MediaKitData): void {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -30,13 +30,33 @@ export function App() {
     kitData.pricing.exclusivityMultipliers[0]?.id ?? ''
   );
 
+  const handleSelectVertical = (verticalId: NicheVerticalId) => {
+    setActiveVertical(verticalId);
+    const matchingPackages =
+      verticalId === ALL_VERTICALS
+        ? kitData.pricing.packages
+        : kitData.pricing.packages.filter((pkg) => pkg.verticalFit.includes(verticalId));
+    if (
+      matchingPackages.length > 0 &&
+      !matchingPackages.some((pkg) => pkg.id === selectedPackageId)
+    ) {
+      setSelectedPackageId(matchingPackages[0].id);
+    }
+  };
+
   const rateVisibility = useRateVisibility(
     kitData.pricing.defaultPublicVisible,
     kitData.pricing.remoteFlagUrl
   );
 
+  const defaultPackageForVertical =
+    (activeVertical === ALL_VERTICALS
+      ? kitData.pricing.packages[0]?.id
+      : kitData.pricing.packages.find((pkg) => pkg.verticalFit.includes(activeVertical))?.id) ??
+    '';
+
   const hasQuoteCustomization =
-    selectedPackageId !== (kitData.pricing.packages[0]?.id ?? '') ||
+    selectedPackageId !== defaultPackageForVertical ||
     selectedUsageId !== (kitData.pricing.usageRightsMultipliers[0]?.id ?? '') ||
     selectedExclusivityId !== (kitData.pricing.exclusivityMultipliers[0]?.id ?? '');
 
@@ -50,8 +70,14 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink-primary">
+      <a
+        href="#main-content"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-sm focus:bg-ink-primary focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-canvas"
+      >
+        Skip to content
+      </a>
       {kitData.meta.demoMode && (
-        <div className="bg-bronze px-4 py-1.5 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-white">
+        <div className="no-print bg-bronze px-4 py-1.5 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-white">
           Demo content &mdash; sample data, not a real creator
         </div>
       )}
@@ -59,7 +85,7 @@ export function App() {
         creatorHandle={kitData.creator.handle}
         verticals={kitData.verticals}
         activeVertical={activeVertical}
-        onSelectVertical={setActiveVertical}
+        onSelectVertical={handleSelectVertical}
         onDownloadVCard={() => downloadVCard({ ...kitData, meta: liveMeta })}
         isCustomView={isCustomView}
         canonicalPdfPath={kitData.meta.canonicalPdfPath}
@@ -67,7 +93,7 @@ export function App() {
         onExportCustomPdf={() => window.print()}
       />
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <EditorialHero
           meta={kitData.meta}
           creator={kitData.creator}

@@ -7,13 +7,13 @@ interface FormatPerformanceProps {
 
 export function FormatPerformance({ formats }: FormatPerformanceProps) {
   const getIcon = (format: FormatMetric['format']) => {
-    if (format.startsWith('Reels')) return Film;
-    if (format.startsWith('Editorial')) return Layers;
+    if (/reel|video|cinema/i.test(format)) return Film;
+    if (/carousel|editorial|lookbook/i.test(format)) return Layers;
     return Smartphone;
   };
 
   return (
-    <section className="avoid-break border-b border-hairline py-12">
+    <section className="border-b border-hairline py-12">
       <div className="section-head mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bronze">
