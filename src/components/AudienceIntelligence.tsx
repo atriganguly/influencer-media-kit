@@ -6,7 +6,7 @@ interface AudienceIntelligenceProps {
 
 export function AudienceIntelligence({ audience }: AudienceIntelligenceProps) {
   return (
-    <section className="avoid-break border-b border-hairline py-12">
+    <section className="border-b border-hairline py-12">
       <div className="section-head mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-bronze">
@@ -35,20 +35,26 @@ export function AudienceIntelligence({ audience }: AudienceIntelligenceProps) {
               role="img"
               aria-label={`Female ${audience.genderSplit.female}%, Male ${audience.genderSplit.male}%, Other ${audience.genderSplit.other}%`}
             >
-              <rect x="0" y="0" width={audience.genderSplit.female} height="6" fill="#141413" />
+              <rect
+                x="0"
+                y="0"
+                width={audience.genderSplit.female}
+                height="6"
+                fill="var(--ink-primary)"
+              />
               <rect
                 x={audience.genderSplit.female}
                 y="0"
                 width={audience.genderSplit.male}
                 height="6"
-                fill="#9A7B4F"
+                fill="var(--accent-bronze)"
               />
               <rect
                 x={audience.genderSplit.female + audience.genderSplit.male}
                 y="0"
                 width={audience.genderSplit.other}
                 height="6"
-                fill="#D4CEC3"
+                fill="var(--border-hairline)"
               />
             </svg>
             <div className="mt-3 flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
@@ -73,7 +79,7 @@ export function AudienceIntelligence({ audience }: AudienceIntelligenceProps) {
                 <div className="h-1.5 w-full bg-hairline">
                   <div
                     className="h-full bg-ink-primary"
-                    style={{ width: `${bracket.percentage}%` }}
+                    style={{ width: `${Math.min(Math.max(bracket.percentage, 0), 100)}%` }}
                   />
                 </div>
               </div>
@@ -103,7 +109,7 @@ export function AudienceIntelligence({ audience }: AudienceIntelligenceProps) {
                 <div className="h-1.5 w-full bg-hairline">
                   <div
                     className="h-full bg-bronze"
-                    style={{ width: `${Math.min(item.percentage * 2.2, 100)}%` }}
+                    style={{ width: `${Math.min(Math.max(item.percentage, 0), 100)}%` }}
                   />
                 </div>
               </div>

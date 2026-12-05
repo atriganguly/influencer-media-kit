@@ -11,6 +11,22 @@ const esc = (v: string): string =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+function normalizeSiteUrl(rawUrl: string, fallbackUrl: string): string {
+  for (const candidate of [rawUrl, fallbackUrl]) {
+    const trimmed = candidate.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href.replace(/\/+$/, '') + '/';
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  throw new Error('Invalid VITE_SITE_URL and meta.liveUrl: expected an http(s) URL.');
+}
+
 /**
  * Injects <title>, description, canonical, Open Graph / Twitter tags and a
  * monogram favicon into index.html from src/data/kit.data.json, so the JSON
@@ -22,7 +38,7 @@ function kitHeadMeta(): Plugin {
     transformIndexHtml(html) {
       const kit = JSON.parse(readFileSync(DATA_FILE, 'utf-8'));
       const { meta, creator, headlineMetrics } = kit;
-      const site = (process.env.VITE_SITE_URL || meta.liveUrl).replace(/\/+$/, '') + '/';
+      const site = normalizeSiteUrl(process.env.VITE_SITE_URL || '', meta.liveUrl || '');
       const title = `${creator.fullName} (${creator.handle}) — Media Kit`;
       const description = `${meta.editionLabel}. ${creator.tagline}`;
       const ogDescription = headlineMetrics

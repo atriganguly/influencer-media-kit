@@ -9,6 +9,11 @@ export interface RateVisibilityState {
   hasUrlOverride: boolean;
 }
 
+const isUsableRemoteFlagUrl = (url: string): boolean => {
+  const trimmed = url.trim();
+  return Boolean(trimmed) && !trimmed.includes('placeholder-owner');
+};
+
 export function useRateVisibility(
   defaultPublicVisible: boolean,
   remoteFlagUrl: string
@@ -22,6 +27,7 @@ export function useRateVisibility(
   };
 
   const initialOverride = getUrlOverride();
+  const hasRemoteFlag = isUsableRemoteFlagUrl(remoteFlagUrl);
 
   const [state, setState] = useState<RateVisibilityState>(() => {
     if (initialOverride !== null) {
@@ -35,7 +41,7 @@ export function useRateVisibility(
     return {
       isVisible: defaultPublicVisible,
       source: 'static-default',
-      isLoading: Boolean(remoteFlagUrl),
+      isLoading: hasRemoteFlag,
       hasUrlOverride: false,
     };
   });
@@ -52,7 +58,7 @@ export function useRateVisibility(
       return;
     }
 
-    if (!remoteFlagUrl.trim() || remoteFlagUrl.includes('placeholder-owner')) {
+    if (!isUsableRemoteFlagUrl(remoteFlagUrl)) {
       setState((prev) => ({ ...prev, isLoading: false }));
       return;
     }
